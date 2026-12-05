@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Path, Svg } from 'react-native-svg';
 import { Banknote, Trophy, TrendingDown, LineChart as LineChartIcon } from 'lucide-react-native';
 import { useStore } from '@/lib/store';
 import { colors, spacing, radius, fontSizes } from '@/lib/theme';
 import { MILESTONES } from '@/lib/milestones';
-import { targetForDate, todayKey, daysBetween, parseKey, curveTarget } from '@/lib/taper';
+import { targetForDate, todayKey, dateKey, daysBetween, parseKey, curveTarget } from '@/lib/taper';
 
 interface Pt {
   x: number;
@@ -44,7 +44,8 @@ function LineChart({ series, width, height }: { series: { points: Pt[]; color: s
 
 export default function ProgressScreen() {
   const { dayStatus, profile, logs, milestones, insights, overrides } = useStore();
-  const width = 640;
+  const { width: screenWidth } = useWindowDimensions();
+  const width = Math.min(640, screenWidth - 64);
   const height = 180;
 
   const forecasts = useMemo(() => {
@@ -66,8 +67,8 @@ export default function ProgressScreen() {
     for (let i = 13; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
-      const k = d.toISOString().slice(0, 10);
-      points.push({ x: 13 - i, y: logs.filter((l) => l.smoked_at.slice(0, 10) === k).length });
+      const k = dateKey(d);
+      points.push({ x: 13 - i, y: logs.filter((l) => dateKey(new Date(l.smoked_at)) === k).length });
       targets.push({ x: 13 - i, y: targetForDate(profile, overrides, k) });
     }
     return { points, targets, today };
