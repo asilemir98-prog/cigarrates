@@ -1,3 +1,4 @@
+import { useLang, LanguageSwitch } from '@/lib/i18n';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -7,6 +8,7 @@ import { useStore } from '@/lib/store';
 import { colors, spacing, radius, fontSizes } from '@/lib/theme';
 
 export default function Onboarding() {
+  const { L } = useLang();
   const router = useRouter();
   const { saveProfile, dayStatus } = useStore();
   const [baseline, setBaseline] = useState('10');
@@ -30,16 +32,15 @@ export default function Onboarding() {
   return (
     <LinearGradient colors={[colors.bg, colors.bgAlt]} style={styles.fill}>
       <View style={styles.content}>
+        <LanguageSwitch />
         <View style={styles.hero}>
           <Leaf size={40} color={colors.primary} />
         </View>
         <Text style={styles.title}>QuitSmooth</Text>
-        <Text style={styles.tagline}>
-          No cold turkey. No guilt. Just a gentle, science-backed glide down.
-        </Text>
+        <Text style={styles.tagline}>{L('No cold turkey. No guilt. Just a gentle, science-backed glide down.', 'Bir anda bırakmak yok, suçluluk yok. Bilime dayalı, yumuşak bir azaltma.')}</Text>
 
         <View style={styles.card}>
-          <Text style={styles.label}>About how many cigarettes do you smoke per day?</Text>
+          <Text style={styles.label}>{L('About how many cigarettes do you smoke per day?', 'Günde yaklaşık kaç sigara içiyorsun?')}</Text>
           <TextInput
             style={styles.input}
             keyboardType="number-pad"
@@ -48,11 +49,11 @@ export default function Onboarding() {
             placeholder="10"
             placeholderTextColor={colors.faint}
           />
-          <Text style={styles.hint}>An honest rough number is perfect — you can change it later.</Text>
+          <Text style={styles.hint}>{L('An honest rough number is perfect — you can change it later.', 'Dürüst bir tahmin yeterli, sonra değiştirebilirsin.')}</Text>
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.label}>What does a pack cost you?</Text>
+          <Text style={styles.label}>{L('What does a pack cost you?', 'Bir paket sana kaça geliyor?')}</Text>
           <TextInput
             style={styles.input}
             keyboardType="decimal-pad"
@@ -61,15 +62,13 @@ export default function Onboarding() {
             placeholder="8"
             placeholderTextColor={colors.faint}
           />
-          <Text style={styles.hint}>We will show every dollar the cravings did not take.</Text>
+          <Text style={styles.hint}>{L('We will show every dollar the cravings did not take.', 'İsteklerin cebinden alamadığı parayı göstereceğiz.')}</Text>
         </View>
 
         <Pressable style={styles.button} onPress={() => void finish()}>
-          <Text style={styles.buttonText}>Start my taper</Text>
+          <Text style={styles.buttonText}>{L('Start my taper', 'Azaltmaya başla')}</Text>
         </Pressable>
-        <Text style={styles.footnote}>
-          Your targets start at your baseline tomorrow and drop about 10% each week.
-        </Text>
+        <Text style={styles.footnote}>{L('Your targets start at your baseline tomorrow and drop about 10% each week.', 'Hedefin şu anki sayından başlar ve her hafta yaklaşık %10 azalır.')}</Text>
       </View>
     </LinearGradient>
   );
