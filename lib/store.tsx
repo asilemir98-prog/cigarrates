@@ -42,7 +42,7 @@ const StoreContext = createContext<Store | null>(null);
 const DEFAULT_PROFILE: Profile = {
   baseline_per_day: 10,
   pack_price: 8,
-  currency: 'USD',
+  currency: 'TRY',
   wake_hour: 7,
   weekly_reduction: 10,
   onboarding_complete: false,
