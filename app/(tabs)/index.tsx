@@ -120,7 +120,7 @@ export default function HomeScreen() {
         <StatCard
           icon={<Clock size={16} color={colors.blue} />}
           value={`${Math.round(status.minutesGained / 60)} ${L('h', 'sa')}`}
-          label={L('life expectancy gained', 'kazanılan yaşam süresi')}
+          label={L('life gained (estimate)', 'kazanılan ömür (tahmini)')}
         />
       </View>
 
