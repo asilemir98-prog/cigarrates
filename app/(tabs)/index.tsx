@@ -1,3 +1,4 @@
+import { useLang } from '@/lib/i18n';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -21,6 +22,7 @@ import ImpactModal from '@/components/ImpactModal';
 const QUICK_TRIGGERS: Trigger[] = ['stress', 'coffee', 'boredom', 'after_meal', 'social', 'habit'];
 
 export default function HomeScreen() {
+  const { L, lang } = useLang();
   const router = useRouter();
   const { dayStatus, profile, logCigarette, logs, loading } = useStore();
   const [triggerPickerOpen, setTriggerPickerOpen] = useState(false);
@@ -47,7 +49,7 @@ export default function HomeScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Text style={styles.greeting}>Today</Text>
+      <Text style={styles.greeting}>{L('Today', 'Bugün')}</Text>
 
       <View style={styles.ringCard}>
         <LinearGradient
@@ -65,20 +67,22 @@ export default function HomeScreen() {
                 {status.smoked}
                 <Text style={styles.ringOf}> / {status.target}</Text>
               </Text>
-              <Text style={styles.ringLabel}>cigarettes today</Text>
+              <Text style={styles.ringLabel}>{L('cigarettes today', 'bugün içilen sigara')}</Text>
               <Text style={styles.ringSub}>
                 {overLimit
-                  ? 'Gentle re-pacing applied — tomorrow eases back down'
+                  ? L('Gentle re-pacing applied — tomorrow eases back down', 'Plan yumuşatıldı, yarından itibaren yeniden azalacak')
                   : status.remaining === 0
-                    ? 'Right on target. That is a win.'
-                    : `${status.remaining} left before your target`}
+                    ? L('Right on target. That is a win.', 'Tam hedefte. Bu bir başarı.')
+                    : L(`${status.remaining} left before your target`, `Hedefe kadar ${status.remaining} hakkın var`)}
               </Text>
             </View>
           </View>
 
           <Text style={styles.baselineNote}>
-            Baseline was {status.baseline}/day — you are down{' '}
-            {Math.max(0, status.baseline - status.target)} from where you started.
+            {L(
+              `Baseline was ${status.baseline}/day — you are down ${Math.max(0, status.baseline - status.target)} from where you started.`,
+              `Başlangıçta günde ${status.baseline} idi, hedefin ${Math.max(0, status.baseline - status.target)} azaldı.`,
+            )}
           </Text>
 
           <Pressable
@@ -86,9 +90,9 @@ export default function HomeScreen() {
             onPress={() => setTriggerPickerOpen(true)}
           >
             <Cigarette size={20} color={colors.bg} />
-            <Text style={styles.logButtonText}>I smoked one</Text>
+            <Text style={styles.logButtonText}>{L('I smoked one', 'Bir tane içtim')}</Text>
           </Pressable>
-          <Text style={styles.logHint}>One tap. No judgment.</Text>
+          <Text style={styles.logHint}>{L('One tap. No judgment.', 'Tek dokunuş. Yargılama yok.')}</Text>
         </LinearGradient>
       </View>
 
@@ -96,39 +100,37 @@ export default function HomeScreen() {
         <StatCard
           icon={<Banknote size={16} color={colors.success} />}
           value={`${profile.currency === 'USD' ? '$' : ''}${status.moneySaved.toFixed(2)}`}
-          label="money kept"
+          label={L('money kept', 'cebinde kalan')}
         />
         <StatCard
           icon={<Droplets size={16} color={colors.primary} />}
           value={`${Math.round(status.tarAvoided)}`}
-          label="mg tar avoided"
+          label={L('mg tar avoided', 'mg katrandan kaçınıldı')}
         />
         <StatCard
           icon={<Clock size={16} color={colors.blue} />}
-          value={`${Math.round(status.minutesGained / 60)} h`}
-          label="life expectancy gained"
+          value={`${Math.round(status.minutesGained / 60)} ${L('h', 'sa')}`}
+          label={L('life expectancy gained', 'kazanılan yaşam süresi')}
         />
       </View>
 
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
           <Activity size={18} color={colors.primary} />
-          <Text style={styles.sectionTitle}>Body recovery — right now</Text>
+          <Text style={styles.sectionTitle}>{L('Body recovery — right now', 'Vücut toparlanması: şu an')}</Text>
         </View>
         {timeline.slice(0, 3).map((t) => (
-          <TimelineRow key={t.at} at={t.at} label={t.label} reached={t.hours <= hoursIn} />
+          <TimelineRow key={t.at} at={lang === 'tr' ? t.atTr : t.at} label={lang === 'tr' ? t.labelTr : t.label} reached={t.hours <= hoursIn} />
         ))}
-        <Text style={styles.timelineHint}>
-          Your oxygen and heart-rate numbers have been recovering since your last cigarette.
-        </Text>
+        <Text style={styles.timelineHint}>{L('Your oxygen and heart-rate numbers have been recovering since your last cigarette.', 'Son sigarandan beri oksijen ve nabız değerlerin toparlanıyor.')}</Text>
       </View>
 
       <Pressable style={styles.sosCard} onPress={() => router.push('/(tabs)/sos')}>
         <View style={styles.sosLeft}>
           <Zap size={20} color={colors.warm} />
           <View style={{ flexShrink: 1 }}>
-            <Text style={styles.sosTitle}>Craving SOS</Text>
-            <Text style={styles.sosSub}>3-minute guided breathing, right when you need it</Text>
+            <Text style={styles.sosTitle}>{L('Craving SOS', 'İstek SOS')}</Text>
+            <Text style={styles.sosSub}>{L('3-minute guided breathing, right when you need it', 'İhtiyaç duyduğun anda 3 dakikalık nefes egzersizi')}</Text>
           </View>
         </View>
         <ChevronRight size={18} color={colors.faint} />
@@ -148,6 +150,7 @@ export default function HomeScreen() {
 }
 
 function RingProgress({ fraction, over }: { fraction: number; over: boolean }) {
+  const { L } = useLang();
   const size = 120;
   const stroke = 10;
   const r = (size - stroke) / 2;
@@ -182,7 +185,7 @@ function RingProgress({ fraction, over }: { fraction: number; over: boolean }) {
       <Text style={{ color: colors.text, fontSize: fontSizes.lg, fontWeight: '700' }}>
         {Math.round(fraction * 100)}%
       </Text>
-      <Text style={{ color: colors.faint, fontSize: fontSizes.xs }}>of day used</Text>
+      <Text style={{ color: colors.faint, fontSize: fontSizes.xs }}>{L('of baseline', 'başlangıca göre')}</Text>
     </View>
   );
 }
@@ -219,23 +222,24 @@ function TriggerPicker({
   onSkip: () => void;
   onClose: () => void;
 }) {
+  const { L, lang } = useLang();
   return (
     <View style={styles.pickerOverlay}>
       <View style={styles.pickerCard}>
-        <Text style={styles.pickerTitle}>What set it off?</Text>
-        <Text style={styles.pickerSub}>Knowing your triggers makes cravings easier to outsmart.</Text>
+        <Text style={styles.pickerTitle}>{L('What set it off?', 'Ne tetikledi?')}</Text>
+        <Text style={styles.pickerSub}>{L('Knowing your triggers makes cravings easier to outsmart.', 'Tetikleyicilerini bilmek isteklerle başa çıkmayı kolaylaştırır.')}</Text>
         <View style={styles.triggerGrid}>
           {QUICK_TRIGGERS.map((t) => (
             <Pressable key={t} style={styles.triggerChip} onPress={() => onPick(t)}>
-              <Text style={styles.triggerText}>{TRIGGER_LABELS[t]}</Text>
+              <Text style={styles.triggerText}>{TRIGGER_LABELS[lang][t]}</Text>
             </Pressable>
           ))}
         </View>
         <Pressable onPress={onSkip} style={styles.skipButton}>
-          <Text style={styles.skipText}>Log without a trigger</Text>
+          <Text style={styles.skipText}>{L('Log without a trigger', 'Tetikleyici seçmeden kaydet')}</Text>
         </Pressable>
         <Pressable onPress={onClose} style={styles.cancelButton}>
-          <Text style={styles.cancelText}>Cancel</Text>
+          <Text style={styles.cancelText}>{L('Cancel', 'Vazgeç')}</Text>
         </Pressable>
       </View>
     </View>
