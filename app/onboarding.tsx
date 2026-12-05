@@ -1,4 +1,4 @@
-import { useLang, LanguageSwitch } from '@/lib/i18n';
+import { useLang, LanguageSwitch, CurrencyPicker } from '@/lib/i18n';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -12,7 +12,8 @@ export default function Onboarding() {
   const router = useRouter();
   const { saveProfile, dayStatus } = useStore();
   const [baseline, setBaseline] = useState('10');
-  const [price, setPrice] = useState('8');
+  const [price, setPrice] = useState('');
+  const [currency, setCurrency] = useState('TRY');
 
   const num = (s: string, fallback: number) => {
     const n = Number(s);
@@ -22,7 +23,8 @@ export default function Onboarding() {
   async function finish() {
     await saveProfile({
       baseline_per_day: num(baseline, 10),
-      pack_price: num(price, 8),
+      pack_price: num(price, 100),
+      currency,
       onboarding_complete: true,
       start_date: dayStatus.todayKey,
     });
@@ -59,10 +61,11 @@ export default function Onboarding() {
             keyboardType="decimal-pad"
             value={price}
             onChangeText={setPrice}
-            placeholder="8"
+            placeholder="100"
             placeholderTextColor={colors.faint}
           />
-          <Text style={styles.hint}>{L('We will show every dollar the cravings did not take.', 'İsteklerin cebinden alamadığı parayı göstereceğiz.')}</Text>
+          <CurrencyPicker value={currency} onChange={setCurrency} />
+          <Text style={styles.hint}>{L('We will show all the money the cravings did not take.', 'İsteklerin cebinden alamadığı parayı göstereceğiz.')}</Text>
         </View>
 
         <Pressable style={styles.button} onPress={() => void finish()}>
