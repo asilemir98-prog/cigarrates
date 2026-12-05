@@ -41,7 +41,7 @@ const REFAMES_BY_TRIGGER: Record<string, [string, string][]> = {
 
 export default function SosScreen() {
   const { L, lang } = useLang();
-  const { dayStatus, logCigarette } = useStore();
+  const { logs, logCigarette } = useStore();
   const [running, setRunning] = useState(false);
   const [phaseIdx, setPhaseIdx] = useState(0);
   const [elapsed, setElapsed] = useState(0);
@@ -89,14 +89,12 @@ export default function SosScreen() {
     setRunning(false);
   }
 
-  const reframes = dayStatus
-    ? [
-        ...(dayStatus.weekActual[6] > 0
-          ? REFAMES_BY_TRIGGER['other']
-          : []),
-        ...REFAMES_BY_TRIGGER['stress'],
-      ]
-    : [];
+  // Son secilen tetikleyiciye ait tavsiyeler
+  const lastTrigger = [...logs].reverse().find((l) => l.trigger)?.trigger ?? 'other';
+  const reframes = [
+    ...REFAMES_BY_TRIGGER[lastTrigger],
+    ...(lastTrigger === 'other' ? REFAMES_BY_TRIGGER.stress : REFAMES_BY_TRIGGER.other),
+  ];
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
