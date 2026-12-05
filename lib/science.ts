@@ -13,7 +13,9 @@ export interface GeneratedInsight {
 export function generateReductionInsight(
   avoided: number,
   trigger: string | null,
+  lang: 'tr' | 'en' = 'en',
 ): GeneratedInsight {
+  if (lang === 'tr') return turkishInsight(avoided, trigger);
   const variants: Array<() => GeneratedInsight> = [
     () => ({
       category: 'oxygen',
@@ -90,33 +92,56 @@ export function generateReductionInsight(
 
 export const TIMELINE = [
   {
+    labelTr: 'Nabız ve tansiyon normale döner',
+    atTr: '20 dakika',
     label: 'Heart rate & blood pressure normalize',
     hours: 20 / 60,
     at: '20 minutes',
     detail: 'Heart rate and blood pressure drop toward non-smoking baseline.',
   },
   {
+    labelTr: 'Kan oksijeni iyileşir',
+    atTr: '8 saat',
     label: 'Blood oxygen (CO) improves',
     hours: 8,
     at: '8 hours',
     detail: 'Nicotine and carbon monoxide levels in blood halve; oxygen delivery recovers.',
   },
   {
+    labelTr: 'Nikotin vücuttan atılır',
+    atTr: '48 saat',
     label: 'Nicotine fully cleared',
     hours: 48,
     at: '48 hours',
     detail: 'Nicotine by-products leave your system; taste and smell sharpen.',
   },
   {
+    labelTr: 'Nefes rahatlar, siliyalar yenilenir',
+    atTr: '2–12 hafta',
     label: 'Breathing eases, cilia regrow',
     hours: 72 * 24,
     at: '2–12 weeks',
     detail: 'Airway cilia regenerate; lung function climbs and coughing shortens.',
   },
   {
+    labelTr: 'Kalp hastalığı riski yarıya iner',
+    atTr: '1 yıl',
     label: 'Heart disease risk halves',
     hours: 365 * 24,
     at: '1 year',
     detail: 'Risk of coronary heart disease is about half that of a smoker.',
   },
 ];
+
+function turkishInsight(avoided: number, trigger: string | null): GeneratedInsight {
+  const variants: GeneratedInsight[] = [
+    { category: 'oxygen', title: 'Kalbine daha fazla oksijen', body: `Dünden ${avoided} sigara az içtin. Kanına daha az karbonmonoksit karışıyor ve oksijen taşınması kolaylaşıyor.` },
+    { category: 'heart', title: 'Kalbin biraz dinlendi', body: 'Her sigara nabzı yükseltir ve damarları daraltır. İçmediğin her sigara kalbinin yükünü azaltır.' },
+    { category: 'oxidative', title: 'Damarlarına daha az yük', body: 'Sigara dumanı damarların iç yüzeyine zarar verir. Daha az sigara, daha az hasar demek.' },
+    { category: 'nicotine', title: 'Nikotin daha çabuk azalıyor', body: 'Nikotinin yarı ömrü yaklaşık 2 saattir. Daha az içtiğinde kanındaki düzey daha erken düşer.' },
+    { category: 'lungs', title: 'Akciğerlerine zaman tanıdın', body: 'Duman, hava yollarını temizleyen siliyaları yavaşlatır. Daha az sigara onlara toparlanma fırsatı verir.' },
+  ];
+  if (trigger === 'coffee') variants.push({ category: 'psychology', title: 'Bir eşleşmeyi zayıflattın', body: 'Kahve ve sigara güçlü bir alışkanlık bağıdır. Her atladığında bu bağ biraz zayıflar.' });
+  if (trigger === 'stress') variants.push({ category: 'psychology', title: 'Stres sigarasız da geçer', body: 'Nikotin sadece kendi yarattığı yoksunluğu bitirir. Gerginliğin sigarasız da geçtiğini öğreniyorsun.' });
+  return variants[Math.floor(Math.random() * variants.length)];
+}
