@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase, trySelect, tryWrite } from './database';
 import { targetForDate, recalibrateWeek, todayKey, dateKey, parseKey } from './taper';
 import { generateReductionInsight, type GeneratedInsight } from './science';
@@ -32,7 +33,6 @@ interface Store {
   dayStatus: DayStatus;
   saveProfile: (patch: Partial<Profile>) => Promise<void>;
   logCigarette: (trigger: Trigger | null) => Promise<void>;
-  runRecalibration: () => Promise<void>;
   dismissInsight: () => void;
 }
 
@@ -48,9 +48,9 @@ const DEFAULT_PROFILE: Profile = {
   start_date: todayKey(),
 };
 
-function localGet<T>(key: string): T | null {
+async function localGet<T>(key: string): Promise<T | null> {
   try {
-    const raw = localStorage.getItem(`quitsmooth:${key}`);
+    const raw = await AsyncStorage.getItem(`quitsmooth:${key}`);
     return raw ? (JSON.parse(raw) as T) : null;
   } catch {
     return null;
@@ -58,11 +58,9 @@ function localGet<T>(key: string): T | null {
 }
 
 function localSet(key: string, value: unknown) {
-  try {
-    localStorage.setItem(`quitsmooth:${key}`, JSON.stringify(value));
-  } catch {
-    // storage unavailable: state stays in memory for this session
-  }
+  AsyncStorage.setItem(`quitsmooth:${key}`, JSON.stringify(value)).catch(() => {
+    // kayit basarisiz olursa veri bu oturum boyunca bellekte kalir
+  });
 }
 
 function countsByDay(logs: CigaretteLog[]): Map<string, number> {
@@ -82,7 +80,6 @@ function computeStatus(profile: Profile, overrides: Record<string, number>, logs
 
   const weekActual: number[] = [];
   const weekTargets: number[] = [];
-  let weekDecline = true;
   for (let i = 6; i >= 0; i--) {
     const d = new Date();
     d.setDate(d.getDate() - i);
@@ -90,7 +87,6 @@ function computeStatus(profile: Profile, overrides: Record<string, number>, logs
     weekActual.push(counts.get(k) ?? 0);
     const t = targetForDate(profile, overrides, k);
     weekTargets.push(t);
-    if (i < 6 && weekActual[weekActual.length - 1] > t) weekDecline = false;
   }
 
   const yesterday = new Date();
@@ -101,12 +97,21 @@ function computeStatus(profile: Profile, overrides: Record<string, number>, logs
   const startIdx = Math.max(0, Math.round(
     (parseKey(today).getTime() - parseKey(profile.start_date).getTime()) / 86400000,
   ));
-  for (let i = 0; i <= startIdx; i++) {
+  for (let i = 0; i < startIdx; i++) {
     const d = parseKey(profile.start_date);
     d.setDate(d.getDate() + i);
     const k = dateKey(d);
     const t = targetForDate(profile, overrides, k);
     totalAvoided += Math.max(0, t - (counts.get(k) ?? 0));
+  }
+
+  // Son 7 tamamlanmis gunun hepsi hedef icinde olmali (bugun sayilmaz)
+  let weekDecline = startIdx >= 7;
+  for (let i = 1; i <= 7; i++) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const k = dateKey(d);
+    if ((counts.get(k) ?? 0) > targetForDate(profile, overrides, k)) weekDecline = false;
   }
 
   const tarAvoided = totalAvoided * 10;
@@ -134,6 +139,7 @@ function computeStatus(profile: Profile, overrides: Record<string, number>, logs
 
 function evalMilestones(status: DayStatus, hadLogsToday: boolean, smokedNow: number): string[] {
   const codes: string[] = [];
+  if (hadLogsToday) codes.push('first_day');
   if (status.totalAvoided >= 10) codes.push('first_10_avoided');
   if (status.totalAvoided >= 50) codes.push('first_50_avoided');
   if (status.totalAvoided >= 200) codes.push('first_200_avoided');
@@ -155,11 +161,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     (async () => {
-      const savedProfile = localGet<Profile>('profile');
-      const savedLogs = localGet<CigaretteLog[]>('logs');
-      const savedInsights = localGet<Insight[]>('insights');
-      const savedMilestones = localGet<Milestone[]>('milestones');
-      const savedOverrides = localGet<Record<string, number>>('overrides');
+      const savedProfile = await localGet<Profile>('profile');
+      const savedLogs = await localGet<CigaretteLog[]>('logs');
+      const savedInsights = await localGet<Insight[]>('insights');
+      const savedMilestones = await localGet<Milestone[]>('milestones');
+      const savedOverrides = await localGet<Record<string, number>>('overrides');
 
       if (savedProfile) setProfile({ ...DEFAULT_PROFILE, ...savedProfile });
       if (savedLogs) setLogs(savedLogs);
@@ -226,7 +232,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       void tryWrite((c) => c.from('cigarette_logs').insert({ trigger }));
     }
 
-    const nextStatus = computeStatus(effectiveProfile, overrides, nextLogs);
+    let nextStatus = computeStatus(effectiveProfile, overrides, nextLogs);
+    // Hedef asildiysa plani guncel sayiyla yeniden hesapla
+    if (nextStatus.smoked > nextStatus.target) {
+      const nextOverrides = recalibrateWeek(effectiveProfile, overrides, todayKey(), nextStatus.smoked);
+      setOverrides(nextOverrides);
+      localSet('overrides', nextOverrides);
+      nextStatus = computeStatus(effectiveProfile, nextOverrides, nextLogs);
+    }
     const avoidedVsYesterday = nextStatus.yesterdaySmoked - nextStatus.smoked;
     if (nextStatus.yesterdaySmoked > 0 && avoidedVsYesterday > 0) {
       const gen = generateReductionInsight(avoidedVsYesterday, trigger);
@@ -267,14 +280,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  async function runRecalibration() {
-    const smoked = status.smoked;
-    if (smoked <= status.target) return;
-    const next = recalibrateWeek(effectiveProfile, overrides, todayKey(), smoked);
-    setOverrides(next);
-    localSet('overrides', next);
-  }
-
   function dismissInsight() {
     setLastInsight(null);
   }
@@ -290,7 +295,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     dayStatus: status,
     saveProfile,
     logCigarette,
-    runRecalibration,
     dismissInsight,
   };
 
