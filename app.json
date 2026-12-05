@@ -1,14 +1,15 @@
 {
   "expo": {
-    "name": "bolt-expo-nativewind",
-    "slug": "bolt-expo-nativewind",
+    "name": "QuitSmooth",
+    "slug": "quitsmooth",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "myapp",
+    "scheme": "quitsmooth",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.asilemir.quitsmooth"
     },
     "web": {
       "bundler": "metro",
@@ -20,10 +21,14 @@
       "expo-font",
       "expo-web-browser",
       "expo-splash-screen",
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "android": {
+      "package": "com.asilemir.quitsmooth"
     }
   }
 }
