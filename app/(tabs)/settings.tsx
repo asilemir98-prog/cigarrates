@@ -1,9 +1,11 @@
+import { useLang, LanguageSwitch } from '@/lib/i18n';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useStore } from '@/lib/store';
 import { colors, spacing, radius, fontSizes } from '@/lib/theme';
 
 export default function SettingsScreen() {
+  const { L } = useLang();
   const { profile, saveProfile } = useStore();
   const [baseline, setBaseline] = useState(String(profile.baseline_per_day));
   const [price, setPrice] = useState(String(profile.pack_price));
@@ -16,11 +18,13 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Settings</Text>
-      <Text style={styles.subtitle}>Your plan adapts to these numbers.</Text>
+      <Text style={styles.title}>{L('Settings', 'Ayarlar')}</Text>
+      <Text style={styles.subtitle}>{L('Your plan adapts to these numbers.', 'Planın bu sayılara göre ayarlanır.')}</Text>
+
+      <LanguageSwitch />
 
       <View style={styles.card}>
-        <Text style={styles.label}>Cigarettes per day when you started</Text>
+        <Text style={styles.label}>{L('Cigarettes per day when you started', 'Başladığında günde içtiğin sigara')}</Text>
         <TextInput
           style={styles.input}
           keyboardType="number-pad"
@@ -28,11 +32,11 @@ export default function SettingsScreen() {
           onChangeText={setBaseline}
           onEndEditing={() => void saveProfile({ baseline_per_day: Math.max(1, num(baseline, 10)) })}
         />
-        <Text style={styles.hint}>Drives your tapering curve and all impact math.</Text>
+        <Text style={styles.hint}>{L('Drives your tapering curve and all impact math.', 'Azaltma planı ve tüm hesaplar buna göre yapılır.')}</Text>
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.label}>Price per pack (20 cigarettes)</Text>
+        <Text style={styles.label}>{L('Price per pack (20 cigarettes)', 'Paket fiyatı (20 sigara)')}</Text>
         <TextInput
           style={styles.input}
           keyboardType="decimal-pad"
@@ -40,11 +44,11 @@ export default function SettingsScreen() {
           onChangeText={setPrice}
           onEndEditing={() => void saveProfile({ pack_price: Math.max(0, num(price, 8)) })}
         />
-        <Text style={styles.hint}>Used to calculate money saved.</Text>
+        <Text style={styles.hint}>{L('Used to calculate money saved.', 'Biriken parayı hesaplamak için kullanılır.')}</Text>
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.label}>Weekly reduction pace: {num(pace, 10)}% per week</Text>
+        <Text style={styles.label}>{L(`Weekly reduction pace: ${num(pace, 10)}% per week`, `Haftalık azaltma hızı: %${num(pace, 10)}`)}</Text>
         <View style={styles.paceRow}>
           {[5, 10, 15, 20].map((p) => (
             <Pressable
@@ -59,9 +63,7 @@ export default function SettingsScreen() {
             </Pressable>
           ))}
         </View>
-        <Text style={styles.hint}>
-          10% per week is the sweet spot: fast enough to finish in ~2–3 months, slow enough to stay comfortable.
-        </Text>
+        <Text style={styles.hint}>{L('10% per week is the sweet spot: fast enough to finish in ~2–3 months, slow enough to stay comfortable.', 'Haftada %10 dengeli bir hızdır. Daha rahat gitmek için %5 seçebilirsin.')}</Text>
       </View>
     </ScrollView>
   );
