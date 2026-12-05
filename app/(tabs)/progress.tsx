@@ -1,4 +1,4 @@
-import { useLang } from '@/lib/i18n';
+import { useLang, formatMoney } from '@/lib/i18n';
 import { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Path, Svg } from 'react-native-svg';
@@ -86,7 +86,7 @@ export default function ProgressScreen() {
       <View style={styles.statGrid}>
         <BigStat
           icon={<Banknote size={18} color={colors.success} />}
-          value={`${profile.currency === 'USD' ? '$' : ''}${dayStatus.moneySaved.toFixed(2)}`}
+          value={formatMoney(dayStatus.moneySaved, profile.currency)}
           label={L('money saved so far', 'şimdiye kadar biriken')}
         />
         <BigStat
