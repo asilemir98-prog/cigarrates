@@ -75,9 +75,16 @@ function countsByDay(logs: CigaretteLog[]): Map<string, number> {
   return counts;
 }
 
-function computeStatus(profile: Profile, overrides: Record<string, number>, logs: CigaretteLog[]): DayStatus {
+function computeStatus(
+  profile: Profile,
+  overrides: Record<string, number>,
+  logs: CigaretteLog[],
+  smokeFreeDays: string[],
+): DayStatus {
   const counts = countsByDay(logs);
   const today = todayKey();
+  // Sadece kayit girilen veya "hic icmedim" denen gunler hesaba katilir
+  const tracked = (k: string) => counts.has(k) || smokeFreeDays.includes(k);
   const target = targetForDate(profile, overrides, today);
   const smoked = counts.get(today) ?? 0;
 
@@ -105,7 +112,7 @@ function computeStatus(profile: Profile, overrides: Record<string, number>, logs
     d.setDate(d.getDate() + i);
     const k = dateKey(d);
     const t = targetForDate(profile, overrides, k);
-    totalAvoided += Math.max(0, t - (counts.get(k) ?? 0));
+    if (tracked(k)) totalAvoided += Math.max(0, t - (counts.get(k) ?? 0));
   }
 
   // Son 7 tamamlanmis gunun hepsi hedef icinde olmali (bugun sayilmaz)
@@ -114,7 +121,7 @@ function computeStatus(profile: Profile, overrides: Record<string, number>, logs
     const d = new Date();
     d.setDate(d.getDate() - i);
     const k = dateKey(d);
-    if ((counts.get(k) ?? 0) > targetForDate(profile, overrides, k)) weekDecline = false;
+    if (!tracked(k) || (counts.get(k) ?? 0) > targetForDate(profile, overrides, k)) weekDecline = false;
   }
 
   const tarAvoided = totalAvoided * 10;
@@ -211,8 +218,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const status = useMemo(
-    () => computeStatus(profile, overrides, logs),
-    [profile, overrides, logs],
+    () => computeStatus(profile, overrides, logs, smokeFreeDays),
+    [profile, overrides, logs, smokeFreeDays],
   );
 
   const effectiveProfile = profile;
@@ -239,13 +246,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       void tryWrite((c) => c.from('cigarette_logs').insert({ trigger }));
     }
 
-    let nextStatus = computeStatus(effectiveProfile, overrides, nextLogs);
+    let nextStatus = computeStatus(effectiveProfile, overrides, nextLogs, smokeFreeDays);
     // Hedef asildiysa plani guncel sayiyla yeniden hesapla
     if (nextStatus.smoked > nextStatus.target) {
       const nextOverrides = recalibrateWeek(effectiveProfile, overrides, todayKey(), nextStatus.smoked);
       setOverrides(nextOverrides);
       localSet('overrides', nextOverrides);
-      nextStatus = computeStatus(effectiveProfile, nextOverrides, nextLogs);
+      nextStatus = computeStatus(effectiveProfile, nextOverrides, nextLogs, smokeFreeDays);
     }
     const avoidedVsYesterday = nextStatus.yesterdaySmoked - nextStatus.smoked;
     if (nextStatus.yesterdaySmoked > 0 && avoidedVsYesterday > 0) {
