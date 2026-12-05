@@ -35,6 +35,8 @@ interface Store {
   saveProfile: (patch: Partial<Profile>) => Promise<void>;
   logCigarette: (trigger: Trigger | null) => Promise<void>;
   dismissInsight: () => void;
+  smokeFreeToday: boolean;
+  confirmSmokeFreeDay: () => void;
 }
 
 const StoreContext = createContext<Store | null>(null);
@@ -138,7 +140,7 @@ function computeStatus(profile: Profile, overrides: Record<string, number>, logs
   };
 }
 
-function evalMilestones(status: DayStatus, hadLogsToday: boolean, smokedNow: number): string[] {
+function evalMilestones(status: DayStatus, hadLogsToday: boolean): string[] {
   const codes: string[] = [];
   if (hadLogsToday) codes.push('first_day');
   if (status.totalAvoided >= 10) codes.push('first_10_avoided');
@@ -147,7 +149,6 @@ function evalMilestones(status: DayStatus, hadLogsToday: boolean, smokedNow: num
   if (status.weekDecline) codes.push('seven_day_decline');
   if (status.baseline > 0 && status.target < status.baseline / 2) codes.push('under_half');
   if (status.moneySaved >= 100) codes.push('money_100');
-  if (smokedNow === 0 && hadLogsToday) codes.push('zero_day');
   return codes;
 }
 
@@ -158,6 +159,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [logs, setLogs] = useState<CigaretteLog[]>([]);
   const [insights, setInsights] = useState<Insight[]>([]);
   const [milestones, setMilestones] = useState<Milestone[]>([]);
+  const [smokeFreeDays, setSmokeFreeDays] = useState<string[]>([]);
   const [overrides, setOverrides] = useState<Record<string, number>>({});
   const [lastInsight, setLastInsight] = useState<(GeneratedInsight & { avoided: number }) | null>(null);
 
@@ -168,6 +170,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const savedInsights = await localGet<Insight[]>('insights');
       const savedMilestones = await localGet<Milestone[]>('milestones');
       const savedOverrides = await localGet<Record<string, number>>('overrides');
+
+      const savedSmokeFree = await localGet<string[]>('smokeFreeDays');
+      if (savedSmokeFree) setSmokeFreeDays(savedSmokeFree);
 
       if (savedProfile) setProfile({ ...DEFAULT_PROFILE, ...savedProfile });
       if (savedLogs) setLogs(savedLogs);
@@ -267,18 +272,48 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    const codes = evalMilestones(nextStatus, true, nextStatus.smoked);
-    const earned = new Set(milestones.map((m) => m.code));
+    const codes = evalMilestones(nextStatus, true);
+    // Bugun "hic icmedim" denmisse onayi geri al
+    let current = milestones;
+    if (smokeFreeDays.includes(todayKey())) {
+      const days = smokeFreeDays.filter((d) => d !== todayKey());
+      setSmokeFreeDays(days);
+      localSet('smokeFreeDays', days);
+      if (days.length === 0) {
+        current = milestones.filter((m) => m.code !== 'zero_day');
+        setMilestones(current);
+        localSet('milestones', current);
+      }
+    }
+
+    const earned = new Set(current.map((m) => m.code));
     const newly = codes
+      .filter((c) => !earned.has(c))
+      .map((code) => ({ code, earned_at: new Date().toISOString() }));
+    if (newly.length > 0) {
+      const merged = [...current, ...newly];
+      setMilestones(merged);
+      localSet('milestones', merged);
+      if (supabase) {
+        void tryWrite((c) => c.from('milestones').upsert(newly.map((n) => ({ code: n.code }))));
+      }
+    }
+  }
+
+  function confirmSmokeFreeDay() {
+    const today = todayKey();
+    if (status.smoked > 0 || smokeFreeDays.includes(today)) return;
+    const days = [...smokeFreeDays, today];
+    setSmokeFreeDays(days);
+    localSet('smokeFreeDays', days);
+    const earned = new Set(milestones.map((m) => m.code));
+    const newly = ['first_day', 'zero_day']
       .filter((c) => !earned.has(c))
       .map((code) => ({ code, earned_at: new Date().toISOString() }));
     if (newly.length > 0) {
       const merged = [...milestones, ...newly];
       setMilestones(merged);
       localSet('milestones', merged);
-      if (supabase) {
-        void tryWrite((c) => c.from('milestones').upsert(newly.map((n) => ({ code: n.code }))));
-      }
     }
   }
 
@@ -298,6 +333,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     saveProfile,
     logCigarette,
     dismissInsight,
+    smokeFreeToday: smokeFreeDays.includes(status.todayKey),
+    confirmSmokeFreeDay,
   };
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
