@@ -7,14 +7,25 @@ export type Trigger =
   | 'habit'
   | 'other';
 
-export const TRIGGER_LABELS: Record<Trigger, string> = {
-  stress: 'Stress',
-  coffee: 'Coffee',
-  boredom: 'Boredom',
-  social: 'Social',
-  after_meal: 'After a meal',
-  habit: 'Habit / autopilot',
-  other: 'Something else',
+export const TRIGGER_LABELS: Record<'en' | 'tr', Record<Trigger, string>> = {
+  en: {
+    stress: 'Stress',
+    coffee: 'Coffee',
+    boredom: 'Boredom',
+    social: 'Social',
+    after_meal: 'After a meal',
+    habit: 'Habit / autopilot',
+    other: 'Something else',
+  },
+  tr: {
+    stress: 'Stres',
+    coffee: 'Kahve',
+    boredom: 'Can sıkıntısı',
+    social: 'Sosyal ortam',
+    after_meal: 'Yemek sonrası',
+    habit: 'Alışkanlık',
+    other: 'Başka bir şey',
+  },
 };
 
 export interface Profile {
