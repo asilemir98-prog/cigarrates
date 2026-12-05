@@ -67,6 +67,26 @@ export function LanguageSwitch() {
   );
 }
 
+const SYMBOLS: Record<string, string> = { TRY: '₺', USD: '$', EUR: '€' };
+
+export function formatMoney(amount: number, currency: string): string {
+  return `${SYMBOLS[currency] ?? ''}${amount.toFixed(2)}`;
+}
+
+export function CurrencyPicker({ value, onChange }: { value: string; onChange: (c: string) => void }) {
+  return (
+    <View style={styles.row}>
+      {Object.keys(SYMBOLS).map((c) => (
+        <Pressable key={c} style={[styles.chip, value === c && styles.active]} onPress={() => onChange(c)}>
+          <Text style={[styles.text, value === c && { color: colors.bg }]}>
+            {SYMBOLS[c]} {c === 'TRY' ? 'TL' : c}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.sm, justifyContent: 'center' },
   chip: {
