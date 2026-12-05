@@ -1,8 +1,10 @@
+import { useLang } from '@/lib/i18n';
 import { Tabs } from 'expo-router';
 import { Home, Wind, TrendingUp, Settings } from 'lucide-react-native';
 import { colors } from '@/lib/theme';
 
 export default function TabLayout() {
+  const { L } = useLang();
   return (
     <Tabs
       screenOptions={{
@@ -20,28 +22,28 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
+          title: L('Home', 'Ana Sayfa'),
           tabBarIcon: ({ color, size }) => <Home size={size} color={color} />,
         }}
       />
       <Tabs.Screen
         name="sos"
         options={{
-          title: 'Craving SOS',
+          title: L('Craving SOS', 'İstek SOS'),
           tabBarIcon: ({ color, size }) => <Wind size={size} color={color} />,
         }}
       />
       <Tabs.Screen
         name="progress"
         options={{
-          title: 'Progress',
+          title: L('Progress', 'İlerleme'),
           tabBarIcon: ({ color, size }) => <TrendingUp size={size} color={color} />,
         }}
       />
       <Tabs.Screen
         name="settings"
         options={{
-          title: 'Settings',
+          title: L('Settings', 'Ayarlar'),
           tabBarIcon: ({ color, size }) => <Settings size={size} color={color} />,
         }}
       />
