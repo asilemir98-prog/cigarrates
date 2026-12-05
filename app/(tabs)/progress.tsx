@@ -1,3 +1,4 @@
+import { useLang } from '@/lib/i18n';
 import { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Path, Svg } from 'react-native-svg';
@@ -43,6 +44,7 @@ function LineChart({ series, width, height }: { series: { points: Pt[]; color: s
 }
 
 export default function ProgressScreen() {
+  const { L, lang } = useLang();
   const { dayStatus, profile, logs, milestones, insights, overrides } = useStore();
   const { width: screenWidth } = useWindowDimensions();
   const width = Math.min(640, screenWidth - 64);
@@ -56,9 +58,9 @@ export default function ProgressScreen() {
       const d = parseKey(today);
       d.setDate(d.getDate() + days);
       const projected = curveTarget(profile.baseline_per_day, profile.weekly_reduction, daysBetween(start, dateKeyOf(d)));
-      return { label: `${days >= 365 ? '1 year' : days >= 182 ? '6 months' : '1 month'}`, days, projected };
+      return { label: days >= 365 ? L('1 year', '1 yıl') : days >= 182 ? L('6 months', '6 ay') : L('1 month', '1 ay'), days, projected };
     });
-  }, [profile]);
+  }, [profile, lang]);
 
   const history = useMemo(() => {
     const points: Pt[] = [];
@@ -78,34 +80,34 @@ export default function ProgressScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Progress</Text>
-      <Text style={styles.subtitle}>Harm reduction, measured — not perfection.</Text>
+      <Text style={styles.title}>{L('Progress', 'İlerleme')}</Text>
+      <Text style={styles.subtitle}>{L('Harm reduction, measured — not perfection.', 'Mükemmellik değil, ölçülebilir azaltma.')}</Text>
 
       <View style={styles.statGrid}>
         <BigStat
           icon={<Banknote size={18} color={colors.success} />}
           value={`${profile.currency === 'USD' ? '$' : ''}${dayStatus.moneySaved.toFixed(2)}`}
-          label="money saved so far"
+          label={L('money saved so far', 'şimdiye kadar biriken')}
         />
         <BigStat
           icon={<TrendingDown size={18} color={colors.primary} />}
           value={`${Math.round(dayStatus.tarAvoided)} mg`}
-          label="tar never inhaled"
+          label={L('tar never inhaled', 'solunmayan katran')}
         />
         <BigStat
           icon={<LineChartIcon size={18} color={colors.blue} />}
           value={`${Math.round(dayStatus.totalAvoided)}`}
-          label="cigarettes avoided"
+          label={L('cigarettes avoided', 'içilmeyen sigara')}
         />
         <BigStat
           icon={<Trophy size={18} color={colors.warm} />}
           value={`${milestones.length}/${MILESTONES.length}`}
-          label="milestones earned"
+          label={L('milestones earned', 'kazanılan rozet')}
         />
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Last 14 days — actual vs. target</Text>
+        <Text style={styles.cardTitle}>{L('Last 14 days — actual vs. target', 'Son 14 gün: gerçekleşen ve hedef')}</Text>
         <View style={styles.chartWrap}>
           <LineChart
             width={width}
@@ -117,37 +119,35 @@ export default function ProgressScreen() {
           />
         </View>
         <View style={styles.legendRow}>
-          <LegendDot color={colors.primary} label="you" />
-          <LegendDot color={colors.faint} label="your target" dashed />
+          <LegendDot color={colors.primary} label={L('you', 'sen')} />
+          <LegendDot color={colors.faint} label={L('your target', 'hedefin')} dashed />
         </View>
-        <Text style={styles.note}>
-          Solid line below the dashed one means you are beating the taper — that is all this needs.
-        </Text>
+        <Text style={styles.note}>{L('Solid line below the dashed one means you are beating the taper — that is all this needs.', 'Düz çizgi kesikli çizginin altındaysa hedeften iyisin.')}</Text>
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Where the trajectory leads</Text>
+        <Text style={styles.cardTitle}>{L('Where the trajectory leads', 'Bu gidişat nereye varır')}</Text>
         {forecasts.map((f) => (
           <View key={f.label} style={styles.forecastRow}>
             <Text style={styles.forecastLabel}>{f.label}</Text>
-            <Text style={styles.forecastValue}>{f.projected}/day</Text>
+            <Text style={styles.forecastValue}>{f.projected}/{L('day', 'gün')}</Text>
           </View>
         ))}
         <Text style={styles.note}>
-          At your current gentle pace of {profile.weekly_reduction}% fewer cigarettes per week.
+          {L(`At your current gentle pace of ${profile.weekly_reduction}% fewer cigarettes per week.`, `Haftada %${profile.weekly_reduction} azaltma hızına göre.`)}
         </Text>
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Milestones</Text>
+        <Text style={styles.cardTitle}>{L('Milestones', 'Rozetler')}</Text>
         <View style={styles.badgeGrid}>
           {MILESTONES.map((m) => {
             const has = earned.has(m.code);
             return (
               <View key={m.code} style={[styles.badge, has && styles.badgeEarned]}>
                 <Trophy size={16} color={has ? colors.warm : colors.faint} />
-                <Text style={[styles.badgeTitle, has && { color: colors.text }]}>{m.title}</Text>
-                <Text style={styles.badgeDetail}>{m.detail}</Text>
+                <Text style={[styles.badgeTitle, has && { color: colors.text }]}>{lang === 'tr' ? m.titleTr : m.title}</Text>
+                <Text style={styles.badgeDetail}>{lang === 'tr' ? m.detailTr : m.detail}</Text>
               </View>
             );
           })}
@@ -156,7 +156,7 @@ export default function ProgressScreen() {
 
       {insights.length > 0 && (
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Recent body-impact insights</Text>
+          <Text style={styles.cardTitle}>{L('Recent body-impact insights', 'Son vücut etkisi bilgileri')}</Text>
           {insights.slice(0, 3).map((i) => (
             <View key={i.id} style={styles.insightRow}>
               <Text style={styles.insightTitle}>{i.title}</Text>
