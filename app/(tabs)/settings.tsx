@@ -1,12 +1,16 @@
 import { useLang, LanguageSwitch, CurrencyPicker } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
+import { Link } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Notifications from 'expo-notifications';
 import { Platform, Switch, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useStore } from '@/lib/store';
 import { colors, spacing, radius, fontSizes } from '@/lib/theme';
 
 const REMINDER_KEY = 'quitsmooth:reminders';
+
+// Bildirim paketi web'de yuklenmez
+const Notifications: typeof import('expo-notifications') =
+  Platform.OS === 'web' ? (null as any) : require('expo-notifications');
 
 // Uygulama acikken de bildirim gorunsun
 if (Platform.OS !== 'web') {
@@ -119,7 +123,11 @@ export default function SettingsScreen() {
 
       <LanguageSwitch />
 
-      <ReminderCard />
+      {Platform.OS !== 'web' && <ReminderCard />}
+
+      <Link href="/privacy" style={styles.privacyLink}>
+        {L('Privacy and health notice', 'Gizlilik ve sağlık uyarısı')}
+      </Link>
 
       <View style={styles.card}>
         <Text style={styles.label}>{L('Cigarettes per day when you started', 'Başladığında günde içtiğin sigara')}</Text>
@@ -187,6 +195,7 @@ const styles = StyleSheet.create({
   },
   hint: { color: colors.faint, fontSize: fontSizes.xs, lineHeight: 17 },
   reminderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  privacyLink: { color: colors.primary, fontSize: fontSizes.sm, textAlign: 'center' },
   paceRow: { flexDirection: 'row', gap: spacing.sm },
   paceChip: {
     flexGrow: 1,
