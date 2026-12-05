@@ -1,3 +1,4 @@
+import { useLang } from '@/lib/i18n';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Activity, HeartPulse, Wind, Sparkles, X } from 'lucide-react-native';
@@ -14,6 +15,7 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
 };
 
 export default function ImpactModal() {
+  const { L } = useLang();
   const { lastInsight, dismissInsight } = useStore();
   const visible = lastInsight !== null;
   if (!lastInsight) return <Modal visible={false} transparent />;
@@ -31,11 +33,14 @@ export default function ImpactModal() {
             <X size={18} color={colors.faint} />
           </Pressable>
           <View style={styles.iconWrap}>{icon}</View>
-          <Text style={styles.headline}>That was {lastInsight.avoided === 1 ? 'one less cigarette' : `${lastInsight.avoided} fewer`}</Text>
+          <Text style={styles.headline}>{L(
+              lastInsight.avoided === 1 ? 'That was one less cigarette' : `That was ${lastInsight.avoided} fewer`,
+              `Dünden ${lastInsight.avoided} sigara az`,
+            )}</Text>
           <Text style={styles.title}>{lastInsight.title}</Text>
           <Text style={styles.body}>{lastInsight.body}</Text>
           <Pressable style={styles.doneButton} onPress={dismissInsight}>
-            <Text style={styles.doneText}>Good to know</Text>
+            <Text style={styles.doneText}>{L('Good to know', 'Anladım')}</Text>
           </Pressable>
         </LinearGradient>
       </View>
