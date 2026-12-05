@@ -22,7 +22,7 @@ const QUICK_TRIGGERS: Trigger[] = ['stress', 'coffee', 'boredom', 'after_meal', 
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { dayStatus, profile, logCigarette, runRecalibration, loading } = useStore();
+  const { dayStatus, profile, logCigarette, logs, loading } = useStore();
   const [triggerPickerOpen, setTriggerPickerOpen] = useState(false);
 
   useEffect(() => {
@@ -36,14 +36,13 @@ export default function HomeScreen() {
   const progress = Math.min(1, status.smoked / Math.max(1, status.baseline));
 
   const timeline = useMemo(() => TIMELINE, []);
-  const hoursIn = 6; // visual position of "now" on the recovery timeline preview
+  const lastLog = logs[logs.length - 1];
+  // Son sigaradan bu yana gecen saat
+  const hoursIn = lastLog ? (Date.now() - new Date(lastLog.smoked_at).getTime()) / 3600000 : 0;
 
   async function handleLog(trigger: Trigger | null) {
     setTriggerPickerOpen(false);
     await logCigarette(trigger);
-    if (status.smoked + 1 > status.target) {
-      await runRecalibration();
-    }
   }
 
   return (
