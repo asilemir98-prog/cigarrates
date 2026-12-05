@@ -1,14 +1,16 @@
 import { Link, Stack } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
+import { useLang } from '@/lib/i18n';
 
 export default function NotFoundScreen() {
+  const { L } = useLang();
   return (
     <>
-      <Stack.Screen options={{ title: 'Oops!' }} />
+      <Stack.Screen options={{ title: L('Oops!', 'Hata') }} />
       <View style={[styles.container, { backgroundColor: '#0B1522' }]}>
-        <Text style={[styles.text, { color: '#EAF2FA' }]}>This screen doesn't exist.</Text>
+        <Text style={[styles.text, { color: '#EAF2FA' }]}>{L("This screen doesn't exist.", 'Bu sayfa bulunamadı.')}</Text>
         <Link href="/" style={styles.link}>
-          <Text style={{ color: '#2DD4BF' }}>Go to home screen!</Text>
+          <Text style={{ color: '#2DD4BF' }}>{L('Go to home screen!', 'Ana sayfaya dön')}</Text>
         </Link>
       </View>
     </>
