@@ -1,4 +1,4 @@
-import { useLang } from '@/lib/i18n';
+import { useLang, formatMoney } from '@/lib/i18n';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -99,7 +99,7 @@ export default function HomeScreen() {
       <View style={styles.statRow}>
         <StatCard
           icon={<Banknote size={16} color={colors.success} />}
-          value={`${profile.currency === 'USD' ? '$' : ''}${status.moneySaved.toFixed(2)}`}
+          value={formatMoney(status.moneySaved, profile.currency)}
           label={L('money kept', 'cebinde kalan')}
         />
         <StatCard
