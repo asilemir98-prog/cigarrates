@@ -24,7 +24,7 @@ const QUICK_TRIGGERS: Trigger[] = ['stress', 'coffee', 'boredom', 'after_meal', 
 export default function HomeScreen() {
   const { L, lang } = useLang();
   const router = useRouter();
-  const { dayStatus, profile, logCigarette, logs, loading } = useStore();
+  const { dayStatus, profile, logCigarette, logs, loading, smokeFreeToday, confirmSmokeFreeDay } = useStore();
   const [triggerPickerOpen, setTriggerPickerOpen] = useState(false);
 
   useEffect(() => {
@@ -92,6 +92,16 @@ export default function HomeScreen() {
             <Cigarette size={20} color={colors.bg} />
             <Text style={styles.logButtonText}>{L('I smoked one', 'Bir tane içtim')}</Text>
           </Pressable>
+          {status.smoked === 0 && (
+            <Pressable style={styles.freeButton} onPress={confirmSmokeFreeDay} disabled={smokeFreeToday}>
+              <Check size={18} color={colors.success} />
+              <Text style={styles.freeText}>
+                {smokeFreeToday
+                  ? L('Smoke-free day saved', 'Dumansız gün kaydedildi')
+                  : L("I haven't smoked today", 'Bugün hiç içmedim')}
+              </Text>
+            </Pressable>
+          )}
           <Text style={styles.logHint}>{L('One tap. No judgment.', 'Tek dokunuş. Yargılama yok.')}</Text>
         </LinearGradient>
       </View>
@@ -275,6 +285,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.sm,
   },
+  freeButton: {
+    marginTop: spacing.sm,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.success,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+  },
+  freeText: { color: colors.success, fontWeight: '700', fontSize: fontSizes.sm },
   logButtonText: { color: colors.bg, fontWeight: '700', fontSize: fontSizes.md },
   logHint: { color: colors.faint, fontSize: fontSizes.xs, textAlign: 'center', marginTop: spacing.sm },
   statRow: { flexDirection: 'row', gap: spacing.sm },
