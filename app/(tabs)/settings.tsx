@@ -1,4 +1,4 @@
-import { useLang, LanguageSwitch } from '@/lib/i18n';
+import { useLang, LanguageSwitch, CurrencyPicker } from '@/lib/i18n';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useStore } from '@/lib/store';
@@ -44,6 +44,7 @@ export default function SettingsScreen() {
           onChangeText={setPrice}
           onEndEditing={() => void saveProfile({ pack_price: Math.max(0, num(price, 8)) })}
         />
+        <CurrencyPicker value={profile.currency} onChange={(c) => void saveProfile({ currency: c })} />
         <Text style={styles.hint}>{L('Used to calculate money saved.', 'Biriken parayı hesaplamak için kullanılır.')}</Text>
       </View>
 
