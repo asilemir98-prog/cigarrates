@@ -29,7 +29,7 @@ export default function Privacy() {
           {body}
         </Text>
       ))}
-      {CONTACT_EMAIL !== '' && <Text style={styles.body}>{L('Contact', 'İletişim')}: {CONTACT_EMAIL}</Text>}
+      {CONTACT_EMAIL !== '' && <Text style={styles.body}>{L('Contact', 'İletişim')}: {CONTACT_EMAIL asilemir98@gmail.com }</Text>}
     </ScrollView>
   );
 }
