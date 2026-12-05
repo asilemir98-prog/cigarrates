@@ -1,7 +1,7 @@
 import { useLang, LanguageSwitch, CurrencyPicker } from '@/lib/i18n';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Leaf } from 'lucide-react-native';
 import { useStore } from '@/lib/store';
@@ -72,6 +72,9 @@ export default function Onboarding() {
           <Text style={styles.buttonText}>{L('Start my taper', 'Azaltmaya başla')}</Text>
         </Pressable>
         <Text style={styles.footnote}>{L('Your targets start at your baseline tomorrow and drop about 10% each week.', 'Hedefin şu anki sayından başlar ve her hafta yaklaşık %10 azalır.')}</Text>
+        <Link href="/privacy" style={styles.footnote}>
+          {L('Not a medical device. Ask a doctor. Privacy notice →', 'Tıbbi cihaz değildir, doktora danış. Gizlilik metni →')}
+        </Link>
       </View>
     </LinearGradient>
   );
