@@ -1,3 +1,4 @@
+import { useLang } from '@/lib/i18n';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase, trySelect, tryWrite } from './database';
@@ -151,6 +152,7 @@ function evalMilestones(status: DayStatus, hadLogsToday: boolean, smokedNow: num
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
+  const { lang } = useLang();
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<Profile>(DEFAULT_PROFILE);
   const [logs, setLogs] = useState<CigaretteLog[]>([]);
@@ -242,7 +244,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     const avoidedVsYesterday = nextStatus.yesterdaySmoked - nextStatus.smoked;
     if (nextStatus.yesterdaySmoked > 0 && avoidedVsYesterday > 0) {
-      const gen = generateReductionInsight(avoidedVsYesterday, trigger);
+      const gen = generateReductionInsight(avoidedVsYesterday, trigger, lang);
       const insight: Insight = {
         id: log.id,
         created_at: log.smoked_at,
