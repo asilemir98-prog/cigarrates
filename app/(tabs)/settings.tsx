@@ -1,8 +1,104 @@
 import { useLang, LanguageSwitch, CurrencyPicker } from '@/lib/i18n';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Notifications from 'expo-notifications';
+import { Platform, Switch, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useStore } from '@/lib/store';
 import { colors, spacing, radius, fontSizes } from '@/lib/theme';
+
+const REMINDER_KEY = 'quitsmooth:reminders';
+
+// Uygulama acikken de bildirim gorunsun
+if (Platform.OS !== 'web') {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: false,
+      shouldSetBadge: false,
+    }),
+  });
+}
+
+type Translate = (en: string, tr: string) => string;
+
+async function scheduleReminders(L: Translate): Promise<boolean> {
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync('daily', {
+      name: L('Daily reminders', 'Günlük hatırlatmalar'),
+      importance: Notifications.AndroidImportance.DEFAULT,
+    });
+  }
+  const permission = await Notifications.requestPermissionsAsync();
+  if (permission.status !== 'granted') return false;
+
+  await Notifications.cancelAllScheduledNotificationsAsync();
+  const reminders = [
+    { hour: 9, title: L('Good morning', 'Günaydın'), body: L("Take a look at today's target.", 'Bugünkü hedefine bir göz at.') },
+    { hour: 21, title: L('Evening check-in', 'Akşam kontrolü'), body: L('Is everything logged for today?', 'Bugünkü kayıtların tamam mı?') },
+  ];
+  for (const r of reminders) {
+    await Notifications.scheduleNotificationAsync({
+      content: { title: r.title, body: r.body },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DAILY,
+        hour: r.hour,
+        minute: 0,
+        channelId: 'daily',
+      },
+    });
+  }
+  return true;
+}
+
+function ReminderCard() {
+  const { L, lang } = useLang();
+  const [enabled, setEnabled] = useState(false);
+  const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    AsyncStorage.getItem(REMINDER_KEY)
+      .then((v) => setEnabled(v === 'on'))
+      .catch(() => {});
+  }, []);
+
+  // Dil degisirse bildirim metinlerini yenile
+  useEffect(() => {
+    if (enabled && Platform.OS !== 'web') scheduleReminders(L).catch(() => {});
+  }, [lang]);
+
+  async function toggle(next: boolean) {
+    setMessage('');
+    if (Platform.OS === 'web') {
+      setMessage(L('Reminders work only on a phone.', 'Hatırlatmalar sadece telefonda çalışır.'));
+      return;
+    }
+    try {
+      if (next) {
+        if (!(await scheduleReminders(L))) {
+          setMessage(L('Allow notifications in your phone settings.', 'Telefon ayarlarından bildirim izni ver.'));
+          return;
+        }
+      } else {
+        await Notifications.cancelAllScheduledNotificationsAsync();
+      }
+      setEnabled(next);
+      await AsyncStorage.setItem(REMINDER_KEY, next ? 'on' : 'off');
+    } catch {
+      setMessage(L('Reminders could not be set.', 'Hatırlatma kurulamadı.'));
+    }
+  }
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.reminderRow}>
+        <Text style={styles.label}>{L('Daily reminders', 'Günlük hatırlatmalar')}</Text>
+        <Switch value={enabled} onValueChange={(v) => void toggle(v)} />
+      </View>
+      <Text style={styles.hint}>{message || L('Every day at 09:00 and 21:00.', 'Her gün 09:00 ve 21:00.')}</Text>
+    </View>
+  );
+}
 
 export default function SettingsScreen() {
   const { L } = useLang();
@@ -22,6 +118,8 @@ export default function SettingsScreen() {
       <Text style={styles.subtitle}>{L('Your plan adapts to these numbers.', 'Planın bu sayılara göre ayarlanır.')}</Text>
 
       <LanguageSwitch />
+
+      <ReminderCard />
 
       <View style={styles.card}>
         <Text style={styles.label}>{L('Cigarettes per day when you started', 'Başladığında günde içtiğin sigara')}</Text>
@@ -88,6 +186,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   hint: { color: colors.faint, fontSize: fontSizes.xs, lineHeight: 17 },
+  reminderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   paceRow: { flexDirection: 'row', gap: spacing.sm },
   paceChip: {
     flexGrow: 1,
